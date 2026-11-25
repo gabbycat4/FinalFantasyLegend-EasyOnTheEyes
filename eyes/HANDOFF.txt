@@ -1,0 +1,9 @@
+# Where we are
+Step 2 done (base-1: battle = 3,3,3,4 repeats + irregular presents; world map smooth-ish).
+Shake source found (original game scroll writes, see notes). Blur: two suspects.
+Step 3: battle screenshots with settings changed one at a time -> which one blurs.
+Next: Step 4 = first code change (shake off option, or sharpness fix) - user picks order.
+
+Paused Nov 25 06:02 (user to bed). Resume: user runs Step 3 (eyes/STEPS.txt), then answers:
+shake-off first or sharp battles first? Nothing uncommitted needs saving except eyes/ + .gitignore.
+New chat: read this file, then eyes/notes.txt.

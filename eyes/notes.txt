@@ -1,0 +1,79 @@
+# SawGod Easy on the Eyes - notes (full history of findings)
+
+## Phase 0 reading (Nov 25, Claude, from the docs and code; nothing measured yet)
+
+Repo: ~/Projects/SawGodEasyOnTheEyes, branch easy-on-the-eyes, remotes origin (gabbycat4) + upstream.
+The ROM file in the repo root is ignored by .gitignore (*.wsc) - never add it. Run
+python3 tools/leakscan.py before commits (CONTRIBUTING.md).
+Dev builds keep their data in ~/.local/share/sawgod/sawgod/ unless SAWGOD_HOME is set: we use
+~/Projects/SawGodEasyOnTheEyes-data (copy of the release's rom/, saves/, soundfonts/, sawgod.toml).
+Release folder ~/Projects/sawgod-linux-x86_64 stays untouched as the fallback.
+
+Phase 1 (Enhanced only) is mostly built in (docs/CONFIG.md "video.graphics"): a fixed value LOCKS
+its track; only a "swap" track steps with G/H, L1/R1. Your config: graphics = "enhanced" (locked),
+music_mode = "swap" (still steps). Left to decide: music fixed too? hide GB/WSC/Swap in Options?
+
+Frame loop: src/app/main.cpp ~2790-2870. Game clock 75.4717 Hz. pacing = "smooth" + Enhanced +
+speed 1: draws every display refresh with vsync on a steady refresh clock (app/present_clock.h);
+phase = place of this refresh between the last two game frames -> present_motion().
+What Smooth interpolates (CONFIG.md "Smooth motion", app/display_motion.h, app/field_motion.cpp):
+ONLY field camera / party / NPC / vehicle positions, one game step behind, with a "cell glide"
+(16-px cell moves at constant speed). NOT interpolated: battles, effects, fades, text, menus, UI
+-> at 240 Hz those show each game frame 3 or 4 times (3,3,3,4...) = judder candidates.
+Battle Speed 2/4 or Fast-Forward: endpoints only (no in-betweens).
+
+Built-in measurements (CONFIG.md ~568-628):
+- SAWGOD_FRAME_LOG=file (or --frame-timing-log file): CSV, one row per presented picture: refresh,
+  vsync, graphics, scene (1 field, 2 battle), interpolation fraction, from/to frame, snapped,
+  repeated/dropped, scroll_x/y, CPU time per pass, gpu_ms (Vulkan timestamps), present_ms.
+  Timing-only: does not change pacing. The release 1.1.1 binary has it too.
+- --frame-picture-log file: reads back the final picture (moves measured in real pixels,
+  picture_hash). Changes pacing (GPU sync): short runs only.
+- SAWGOD_MOTION_TRACE=file: one T line per game tick, one P line per present.
+
+Sharpness facts (CONFIG.md video.window_width): the picture uses nearest-neighbor at whole scales,
+"sharp bilinear" in between. screen_mode "ips" at Enhanced = half-strength subpixel stripes +
+dark lines on every pixel edge (a softening candidate). Tilt-Shift is described as "maps".
+Bloom already 0 in your config. HD Battles = battle_lighting (on).
+
+## Step 1 result (Nov 25)
+Build OK (linux-release, clang, ~4.5 min). ctest: 602/606 pass, 3 skipped (need ROM/Android/
+Ghidra), 1 failed: wsc_re_kit_synthetic (the reverse-engineering kit's disasm.py fails under GNU as;
+kit tested with binutils 2.42 + Python 3.12, CachyOS is newer). Not game code; ignore.
+Dev run with SAWGOD_HOME=~/Projects/SawGodEasyOnTheEyes-data: archives built, save found, log clean
+(0/0/0). User set music_mode = "enhanced" -> graphics and music both locked to Enhanced.
+
+## Step 2 (measure today, unchanged build)
+eyes/tools/pacing_report.py LOG.csv: per scene (field / world map / battle / menu) intervals,
+late pictures, new / in-between / held-copy share, pictures per game frame (3x/4x), GPU ms,
+camera step per picture and its changes while moving. Tested on a synthetic log.
+
+## Step 2 result (eyes/measurements/base-1.csv, 123 s, user Nov 25)
+Display 1920x1080 at 239.76 Hz, vsync 1, Smooth, screen IPS. GPU is not a problem anywhere
+(median ~1 ms, max 2.4 ms, 0 over budget).
+- World map (Mode 7): 60% real in-between pictures, camera step 0.29 px/picture, speed change
+  median 0.008 px; 1631 intervals > 1.5 refreshes, 75 > 2 (some hitch; a 116 ms one = load).
+- Battle: 0% in-between: every game frame shown 3x (2867) or 4x (602) = 3,3,3,4 judder; AND
+  irregular presents: interval median 3.55 ms (< 4.17!), p99 9.8 ms, 1099 > 2 refreshes. Battle
+  pacing is not on the steady clock -> look at this in Phase 4.
+- No "field" rows (the town walk was classified as "other"/world map?) - check scene ids later.
+User's eyes: worst = blurry monster in battle, then battle screen shake. (Judder not mentioned.)
+
+## Shake (code, Nov 25): the ORIGINAL game's, not Enhanced
+Battle scroll ports 0x10 (SCR1) / 0x12 (SCR2), resting values 0x0008 / 0x0400 (low byte x,
+high byte y). Routines writing offsets, one frame each:
+- shake_screen_for_party_hit_core 0x362B62 (bank36_battle.cpp:4005): +3,-3,+4,-4 px both axes, x4
+  = 16 frames; already emits hooks::Event::BattleShake (a=1 begin / 0 end). Called from many
+  places in bank36_misc.cpp / bank36_battle.cpp.
+- shake_battle_screen_once_diagonally_core 0x364AD4, ..._repeated_diagonally_core 0x364B38,
+  ..._repeated_horizontally_core 0x364BC8 (bank36_misc.cpp ~3662-3853), called from bank37 battle
+  animations (player attacks/spells). No event yet.
+GB mode (gfx_swap.cpp:785) uses BattleShake to swap in the GB shake, not to remove it.
+Plan: presentation-only - game still writes the ports (game logic untouched); the renderer draws
+the battle with the resting scroll while a shake routine runs. Option "Screen Shake" default Off.
+
+## Blur suspects (code, Nov 25; to be proven by screenshots in Step 3)
+1920x1080 / 144 = 7.5x (not whole). Enhanced draws its scene into targets of 672x432 (3x) or
+448x288 (2x); targets_[3]/[4] use SDL_SCALEMODE_LINEAR (enhanced_graphics.cpp ~100-107); the final
+pass samples with linear_ samplers. A 3x picture stretched 2.5x with linear filtering softens
+every pixel edge. Plus screen_mode "ips" (subpixel stripes + edge lines).

@@ -1,0 +1,30 @@
+# STEP 3 - which setting makes the battle blurry? (screenshots only, no code change)
+# Options pauses the game, so all screenshots can be of the SAME moment of ONE battle.
+# Take each screenshot with your desktop's screenshot key (PrtSc / Spectacle), full screen,
+# while the battle waits for your command (nothing moving), Options menu CLOSED.
+
+# 3a. Start the game as usual.
+cd ~/Projects/SawGodEasyOnTheEyes
+env SAWGOD_HOME=$HOME/Projects/SawGodEasyOnTheEyes-data ./build/linux-release/sawgod
+
+# In ONE battle, at the command menu:
+#  shot 1: as it is now (Screen Mode IPS, HD Battles On, fullscreen)
+#  Esc -> Video -> Screen Mode: Off.               close menu -> shot 2
+#  Esc -> Video -> (Enhanced part, further down) HD Battles: Off.  close menu -> shot 3
+#  Esc -> Video -> Fullscreen: Off (the window is then 1120x720 = exactly 5x)
+#                                                  close menu -> shot 4
+#  Then put everything back the way you like it (or leave it; tell me).
+
+# 3b. Copy the four pictures here with these names (adjust the source folder if your
+#     screenshots go somewhere else; ls shows the newest last).
+cd ~/Pictures/Screenshots
+ls -tr | tail -n 4
+# then, with the four names from the list, oldest first:
+cp FIRST ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-1-ips.png
+cp SECOND ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-2-off.png
+cp THIRD ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-3-off-nohd.png
+cp FOURTH ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-4-window5x.png
+
+# Report back: "done", and which shot looks sharpest to YOUR eyes.
+# I will zoom into the monster's edges and measure how many screen pixels each edge is smeared over.
+# (eyes/measurements/ is now in .gitignore: screenshots contain game art and must not be committed.)

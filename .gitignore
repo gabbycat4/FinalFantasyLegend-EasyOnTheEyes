@@ -39,3 +39,6 @@ private/
 # LibreOffice lock files and FUSE leftovers (hold the local user name)
 .~lock.*#
 .fuse_hidden*
+
+# Easy-on-the-eyes measurements (frame logs, screenshots: screenshots are ROM-derived)
+/eyes/measurements/
