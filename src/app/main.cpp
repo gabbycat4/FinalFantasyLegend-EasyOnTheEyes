@@ -1844,6 +1844,7 @@ int main(int argc, char **argv) {
             for (size_t g = 0; g < gains.size(); ++g)
                 p.battle_lighting.groups[g][3] *= gains[g];
             p.background = enhanced_scene.background;
+            p.smooth_art = battle && settings.smooth_battle_art->on();
             if (enhanced_frame && mode7_amount < 1)
                 enhanced_uploaded =
                     enhanced_graphics.upload(enhanced_wsc, enhanced_gb, enhanced_scene.mask.data(), p);
@@ -2791,6 +2792,7 @@ int main(int argc, char **argv) {
         int ran = 0;
         const sawgod::Pacing pacing = settings.pacing_mode();
         if (wsc) {
+            wsc->steady_shake = !settings.screen_shake->on(); // Screen Shake Off (game/steady_shake.h)
             // Both speed controls run extra game frames. Battle Speed clocks sound once per scheduled
             // frame; held Fast-Forward keeps its existing audio grains (app/ff_audio.h).
             const sawgod::app::FrameSpeed frame_speed = sawgod::app::frame_speed(

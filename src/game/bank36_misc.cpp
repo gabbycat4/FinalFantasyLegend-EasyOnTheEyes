@@ -1,3 +1,4 @@
+#include "game/steady_shake.h"
 #include "game/bank34_misc.h"
 #include "game/bank35_field.h"
 #include "game/bank35_world.h"
@@ -3660,6 +3661,7 @@ void test_drain_hit_by_agility(Machine &m) {
 // rom: 0x364AD4
 // Apply three diagonal scroll offsets and restore the battle screen position.
 void shake_battle_screen_once_diagonally_core(Machine &m) {
+    const ShakeScope steady(m); // Screen Shake Off (game/steady_shake.h)
     computed::save_registers(m);
     computed::push(m, m.ds());
     computed::push(m, m.es());
@@ -3709,6 +3711,7 @@ void shake_battle_screen_once_diagonally(Machine &m) {
 // rom: 0x364B38
 // Shake both screen layers diagonally over two four-frame cycles.
 void shake_battle_screen_repeated_diagonally_core(Machine &m) {
+    const ShakeScope steady(m); // Screen Shake Off (game/steady_shake.h)
     computed::save_registers(m);
     computed::push(m, m.ds());
     computed::push(m, m.es());
@@ -3783,6 +3786,7 @@ void shake_battle_screen_repeated_diagonally(Machine &m) {
 // rom: 0x364BC8
 // Shake both screen layers horizontally over two four-frame cycles.
 void shake_battle_screen_repeated_horizontally_core(Machine &m) {
+    const ShakeScope steady(m); // Screen Shake Off (game/steady_shake.h)
     computed::save_registers(m);
     computed::push(m, m.ds());
     computed::push(m, m.es());

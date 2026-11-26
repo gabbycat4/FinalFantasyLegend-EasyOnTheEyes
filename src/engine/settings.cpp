@@ -60,6 +60,9 @@ void Settings::register_all(Config &c, bool debug_touch) {
     // The camera itself is fixed (game::Mode7Look: tilt, width, distance and zoom).
     battle_lighting =
         &c.add_bool("enhanced.battle_lighting", "Video", "HD Battles", "Enhanced GFX: Battle lighting", true);
+    screen_shake = &c.add_bool("video.screen_shake", "Video", "Screen Shake", "Battle hits shake the picture", false);
+    smooth_battle_art = &c.add_bool("enhanced.smooth_battle_art", "Video", "Smooth Battle Art",
+                                    "Enhanced GFX: Smooth pixel-art edges", true);
     // Mode 7 and Depth of Field: the world map's tilted camera, and its soft screen edges
     // (Focus and Oval Size are the hidden tuning behind the Tilt-Shift switch).
     enhanced_mode7 = &c.add_bool("enhanced.mode7", "Video", "Mode 7 World Map",

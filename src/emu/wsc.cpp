@@ -1009,6 +1009,10 @@ void Wsc::render_pass(int y, const uint8_t *mem, uint16_t *fb, const uint8_t *sp
     auto draw_screen = [&](int n, uint16_t *dst, uint8_t *prio, bool use_window) {
         uint16_t base = uint16_t((n == 0 ? io[0x07] & mask : (io[0x07] >> 4) & mask) << 11);
         int sx = io[0x10 + n * 2], sy = io[0x11 + n * 2];
+        if (steady_shake && shake_depth > 0) { // Screen Shake Off: draw at the resting scroll
+            sx = shake_rest[size_t(n * 2)];
+            sy = shake_rest[size_t(n * 2 + 1)];
+        }
         int py = (y + sy) & 255;
         bool win_outside = ctrl & 0x10;
         bool in_y = y >= io[0x09] && y <= io[0x0B];

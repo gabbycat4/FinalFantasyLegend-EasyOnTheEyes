@@ -77,3 +77,73 @@ the battle with the resting scroll while a shake routine runs. Option "Screen Sh
 448x288 (2x); targets_[3]/[4] use SDL_SCALEMODE_LINEAR (enhanced_graphics.cpp ~100-107); the final
 pass samples with linear_ samplers. A 3x picture stretched 2.5x with linear filtering softens
 every pixel edge. Plus screen_mode "ips" (subpixel stripes + edge lines).
+
+## Step 3 result (screenshots, Nov 26) - the battle is NOT blurred by scaling
+Files (moved to eyes/measurements/, ignored by git): HDEnchancedoff.png, HDOfF.png (1909x1079
+full-screen, battle at 7.5x, picture x=109..1789), screenmodeoff.png (Options menu was open),
+windowedscreenshot.png (1118x739 incl. title bar: NOT exactly 5x - window decorations).
+Measured: every game pixel = 7 solid screen px + one blended column every 2nd pixel (7,7,1 ...):
+crisp. Zoom: eyes/measurements/zoom-compare.png. The "blur" = the ART: speckled shading on the
+monster + equally speckled grass/dirt background -> shapes don't separate (figure/ground).
+User: calm flat blue (portrait boxes) = comfortable; battle background not comforting; windowed
+mode shows little squares in the HP area (likely IPS/grid at non-whole scale; fullscreen is used).
+Mockups from the screenshot (rebuilt native 224x144 exactly): mockup-battle-calm-1.png
+ A now / B background blur 1 native px, -5% / C blur 2 px, -25% bright, -25% sat / D C + monster
+ mode-filter (bad: destroys art). Monster + HP label kept sharp in B-D.
+Next: user picks B / C / other; then check the Enhanced code can tell monster pixels from
+background pixels (ownership mask / layers) -> "Calm battle background" option. Then shake off.
+
+## Step 3b (Nov 26): user: whole-number 6x / 5x windows ALSO look "blurry, busy, not sharp".
+=> "sharp" for this user = clean shapes, not crisp pixel squares. (Assumed: the small mockup A
+looked better because the chat viewer shrank + smoothed it.)
+Full-size 1920x1080 test frames (battle scene only replaced; HD UI from the real screenshot):
+eyes/measurements/test-1-now, test-2-xbr (ffmpeg xbr=n=4 -> lanczos 1680x1080), test-3-hqx
+(hqx=n=4), test-4-xbr-calm (xBR monster + background blur/dim/desat like mockup C), test-5-soft
+(bicubic). Close-up: test-crops.png. If xBR wins: Enhanced battle scene through an xBR/ScaleFX
+shader pass (battle only, option "Battle Art: Pixels / Smooth"), check SDL_GPU shader pipeline
+(tools/compile_shaders.py) for adding a pass.
+
+## Step 3c result (Nov 26): user picked test 2 (xBR) - "not my fav but not eye straining anymore".
+Keep the HD text exactly as now (it is: host UI is a separate layer; test 2 only replaced the scene).
+Battle drawing (main.cpp ~1380-1410, enhanced_graphics.cpp, assets/shaders/enhanced.frag.hlsl):
+- effect pass (control 2) -> targets_[3] 672x432: scene from `picture` = native 224x144 (base(q),
+  nearest) + bloom/lights/water; then scaled to the output.
+- final present (control 5): restores "ordinary" pixels (UI AND ENEMIES) from original_picture =
+  the ordinary scaled native picture (game_scaler.big, sharp bilinear), with battle_light().
+  Ownership mask channels: r > 0.5 = host/game UI, g > 0.998 = enemy, g 0.2-0.3 = sprite,
+  g ~0.5 = ice.
+Plan for "Battle Art: Pixels / Smooth" (default Smooth):
+- new GPU pass (own xBR-style shader, written from the algorithm; keep CC0) native 224x144 ->
+  xBR 4x texture 896x576, once per new game frame (battles only);
+- scene: base() samples the xBR texture (linear) instead of the native picture when on;
+- enemies: final-present restoration takes enemy pixels (g > 0.998) from the xBR texture; UI
+  pixels (r > 0.5) stay as today (portraits/boxes/HD text unchanged).
+- needs one extra texture binding in enhanced.frag.hlsl -> regenerate SPIR-V/DXIL/MSL with
+  tools/compile_shaders.py (dxc + spirv-cross, or SDL_shadercross). Step 4 = prove the toolchain.
+
+## Step 4 result (Nov 26): toolchain OK (dxc + spirv-cross from pacman; --check passes; enhanced
+rebuilt; git checkout restored it).
+## Step 5 (Nov 26): Smooth Battle Art, code written (not built yet)
+- enhanced.frag.hlsl: cbuffer += float4 pixel_art (x = on). smooth_art(tex, uv): own xBR lv2
+  implementation via Load (12 texel reads, mirrored to the point's corner; 45 / shallow / steep;
+  eq threshold 15/255 on Y48:U7:V6 YUV difference; ramp half-width 0.12 native px, no derivatives).
+  base(q, uv): the scene reads smooth_art(picture, unsnapped uv) when on (bloom extract + composite).
+  Final present (control 5): enemy pixels (owner.r < 0.5, g > 0.998, coverage > 0.5) =
+  smooth_art(multiply_layer, uv); present binding t11 changed from gb_ (unused there) to original_.
+- C++: EnhancedParameters::smooth_art (main.cpp: battle && option), Uniforms::pixel_art (appended,
+  hashed, part of cached_uniforms_ compare -> toggling re-renders), option enhanced.smooth_battle_art
+  "Smooth Battle Art" default true, Video page row after HD Battles (14 rows now: check it fits).
+- docs/CONFIG.md updated. Known limit v1: xBR corners that fall OUTSIDE an enemy's exact coverage
+  show the scene there (concave corners may stay a little stepped). Measure from screenshots.
+
+## Step 5 result (Nov 26): built, tests OK (after help text <= 46 chars: tests/test_config.cpp:132).
+User: "Smoothed on is the way to play for me. I can't even look at the messy one." Video page fits.
+## Step 6 (Nov 26): Screen Shake option, code written (not built yet)
+- emu/wsc.h: steady_shake (host flag), shake_depth, shake_rest[4]; wsc.cpp render_pass draw_screen:
+  sx/sy = shake_rest while steady_shake && shake_depth > 0 (planes + FrameLayers recorded unshaken;
+  Enhanced background is built from those planes -> also steady). io registers untouched.
+- game/steady_shake.h ShakeScope (RAII, fiber-cancel safe): entry captures io[0x10..0x13] when
+  depth 0 -> 1. In shake_screen_for_party_hit_core (0x362B62) and the three bank36_misc shakes
+  (0x364AD4 / 0x364B38 / 0x364BC8).
+- video.screen_shake "Screen Shake" default false; main.cpp sets wsc->steady_shake each loop.
+  Headless/tests never set it -> original behaviour (differential tests unchanged).

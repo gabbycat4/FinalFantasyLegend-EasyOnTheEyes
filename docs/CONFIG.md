@@ -113,6 +113,7 @@ show_fps = false
 | `video.renderer` | `"gpu"` (default): SDL's GPU renderer through the existing drawing API, falling back to the legacy renderer when device, shader or startup capability checks fail. `"legacy"`: the original SDL backend selection, excluding GPU. Hidden from the menu; restart after changing. `--renderer gpu\|legacy` overrides it for one run. Which GPU: on Linux the GPU renderer asks SDL for the low-power device (the system's default, the one driving the display on a hybrid laptop), following the Linux convention that the player opts into another GPU; `DRI_PRIME`, `MESA_VK_DEVICE_SELECT` or `__NV_PRIME_RENDER_OFFLOAD` (`prime-run`) in the environment keep SDL's high-performance choice, and `SDL_RENDER_GPU_LOW_POWER` overrides both. Rendering on the discrete GPU and copying to the display GPU (PRIME) stalled a present every 0.41 s. Windows and macOS keep SDL's high-performance default (Windows' own convention; its per-app Graphics setting overrides it). Headless (`offscreen`) runs always take the low-power device. The chosen device is logged at start (`Presentation renderer: gpu (vulkan, <device>)`). |
 | `video.identity_shader` | Off by default. Diagnostic pass-through fragment shader over the game's XRGB texture draws, cleared before IPS masks, options and badges. Hidden from the menu; restart after changing. `--identity-shader` enables it for one run. Failure falls back to legacy; the startup log reports the actual backend and shader state. |
 | `video.pacing` | `smooth` (default): Enhanced submits every display refresh with vsync, interpolating completed field camera/actor positions one game step behind. WSC/GB treat Smooth as Exact. `exact`: submit the newest picture when a 75.47 Hz game step is due; 60 Hz skips some pictures, higher fixed refresh rates repeat them unevenly. Neither mode changes game speed. |
+| `video.screen_shake` | **Screen Shake** (Video, default Off). Off: while one of the battle's shake routines runs (a party member hit, 0x362B62; the attack/spell shakes 0x364AD4, 0x364B38, 0x364BC8), the tile planes are drawn at the scroll the shake started from. The game still writes every offset and waits the same frames (presentation only, every graphics level). On: the original ±3/±4 px shake. |
 | `video.screen_mode` | Independent of `video.graphics`: every graphics level uses it as set, except the Enhanced title screen, which shows no screen effect once its logo takes over from the WSC logo, 1.5 seconds after the kanji fade in. `off`: plain square pixels; `lcd`: the stock WSC screen (reflective FSTN, no visible grid): lifted blacks, low contrast, pale desaturated color, a cool green-gray cast and smear in motion (src/engine/screen.h; tuned by eye against photos of unmodded units); `ips`: an IPS-modded WSC, each pixel as red, green and blue subpixel stripes over a dark bottom line (pixels under 3 output pixels get a grid). The IPS lines are one output pixel wide on the game pixels' exact edges (partial coverage at non-whole scales, so no moire), and their strength gives the same look at every size (the 6x look: the 1-pixel lines at 2/3 strength, scaled with the pixel size; the stripes at 0.4, so white keeps about 91%). At Enhanced, IPS uses half strength on every mask (lines and stripes, flat picture, UI, projected ground/actors and zoomed fields): each mask value m becomes 1 - 0.5 × (1 - m). WSC and GB keep full strength; Swap interpolates the strength continuously with the Enhanced weight. At Enhanced, `lcd` is a wash over the GPU picture: the stock screen's black and white per channel, without the desaturation, midtone lift or smear of the WSC/GB version. |
 | `audio.*_volume`, `audio.mute` | Master, music and sound-effect (SFX) volume, and one mute. Music vs effects is by hardware channel: the sound driver plays effects on slots that take a channel over from the music (src/app/sound_mix.h), and each channel gets the volume of whichever is driving it. |
 | (save slots) | Always 9 slots and the AUTO slot (not settings). Every new map the party reaches is saved into AUTO, the first entry of the save and load lists (docs/SAVES.md). |
@@ -347,6 +348,7 @@ in config or use `--no-snap-to-grid` for this run. Defaults:
 ```toml
 [enhanced]
 battle_lighting = true # Battle Lighting: stage light, floor pools, corner focus and pulsing target light
+smooth_battle_art = true # Smooth Battle Art: xBR-style edges on the battle scene and enemies
 snap_to_grid = true
 contact_shadows = true
 beam_style = 0   # hidden: 0 cone (default), 1 parallel shaft, 2 cone with dust
@@ -398,8 +400,8 @@ GB retains its numbers alone, without bars or edges.
 distance, independent of `enhanced.mode7`. At 100% the field uses its ordinary framing. The opening's demo (the
 tower climb before a game starts) keeps its ordinary framing at every level.
 `enhanced.mode7` is **Mode 7 World Map** (On/Off), controlling only the world map tilt. Video has Graphics, Fullscreen,
-Borderless, Frame Pacing (Smooth / Exact), Screen Mode, then an Enhanced header and Mode 7 World Map,
-Field Zoom, Tilt-Shift, HD Battles, Bloom FX, Lighting FX and Water FX. Its 13 rows fit one screen.
+Borderless, Frame Pacing (Smooth / Exact), Screen Mode, Screen Shake, then an Enhanced header and Mode 7 World Map,
+Field Zoom, Tilt-Shift, HD Battles, Smooth Battle Art, Bloom FX, Lighting FX and Water FX (14 rows).
 Enhanced rows dim and cannot be selected in GB/WSC; they remain available in Enhanced/Swap.
 Bloom FX On is 40% strength; Lighting FX and Water FX On are 100%.
 All three effects accept 0 as Off and every nonzero percentage as On.
@@ -422,6 +424,12 @@ composited at output resolution. Snapped flat effects are quantized to the 224×
 the ordinary picture, including transparent windows, text, cursors, host pictures and battle panels.
 The WSC scene is enhanced before crossfading with the unchanged GB picture. Options and badges stay
 outside the effects. No silhouette shadows.
+
+`enhanced.smooth_battle_art` (Options → Video → Enhanced → Smooth Battle Art, default On) draws the battle
+scene and the enemies with xBR-style edge smoothing (the published xBR level-2 rules, evaluated in the Enhanced
+shader where the native picture is read: 45° corners, and shallow/steep 2:1 edges where neighbours continue them;
+plain areas keep their exact pixels). It removes the stair-step speckle that reads as blur at large sizes. Host UI,
+windows, portraits and text are unchanged. Battles only, Enhanced only; Off restores the native pixels.
 
 `enhanced.battle_lighting` (Options → Video → Enhanced → HD Battles, default On) adds
 battlefield lighting at output resolution, fading with the Enhanced weight. Only background rows 16–79

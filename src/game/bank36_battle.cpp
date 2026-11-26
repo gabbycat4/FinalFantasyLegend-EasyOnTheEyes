@@ -1,3 +1,4 @@
+#include "game/steady_shake.h"
 #include "game/bank34_misc.h"
 #include "game/bank36_misc.h"
 #include "game/bank37.h"
@@ -4004,6 +4005,7 @@ void out16(Machine &m, uint8_t port, uint16_t value) {
 // member's own palette (the kMemberPalette* tables) and the scroll. Every register is saved around it.
 void shake_screen_for_party_hit_core(Machine &m) {
     const hooks::EventScope presentation(m, hooks::Event::BattleShake, {1}, {0});
+    const ShakeScope steady(m); // Screen Shake Off (game/steady_shake.h)
     SavedRegisters saved(m);
     constexpr uint16_t kScroll1 = 0x0008, kScroll2 = 0x0400; // the battle screen's resting scroll values
     uint8_t target = m.rd8(m.ss(), kActionTarget);

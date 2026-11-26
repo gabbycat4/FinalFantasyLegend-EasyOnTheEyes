@@ -327,6 +327,12 @@ class Wsc : public Bus {
     std::vector<int> second_motion_y;
     uint64_t second_motion_start = 0;
     int second_motion_split = 80;
+    // Screen Shake Off (host presentation, never machine state or a snapshot): while a battle shake
+    // routine runs (shake_depth > 0, game/steady_shake.h) and steady_shake is on, the tile planes are drawn
+    // at the scroll the routine started from. The game still writes its offsets to the scroll ports.
+    bool steady_shake = false;
+    int shake_depth = 0;
+    std::array<uint8_t, 4> shake_rest{}; // ports 0x10-0x13 when the outermost shake began
     void move_second_picture(std::vector<uint32_t> &pixels) const;
     // A style-owned scene at the top of the second picture (whole rows, RGB444).
     // Independent of native palette identity and screen/OAM/tile reuse.

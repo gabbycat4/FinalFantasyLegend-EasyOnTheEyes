@@ -226,10 +226,11 @@ void Overlay::build_pages() {
         std::vector<CVar *> vars;
         if (cat == "Video")
             vars = {settings_->gfx_mode,        settings_->fullscreen,          settings_->borderless,
-                    settings_->pacing,          settings_->screen_mode,         nullptr,
+                    settings_->pacing,          settings_->screen_mode,         settings_->screen_shake,
+                    nullptr,
                     settings_->enhanced_mode7,  settings_->enhanced_field_zoom, settings_->enhanced_dof,
-                    settings_->battle_lighting, settings_->enhanced_bloom,      settings_->enhanced_lights,
-                    settings_->enhanced_water};
+                    settings_->battle_lighting, settings_->smooth_battle_art,   settings_->enhanced_bloom,
+                    settings_->enhanced_lights, settings_->enhanced_water};
         else if (cat == "Gameplay")
             vars = {settings_->skip_intro,   settings_->message_speed,
                     settings_->battle_speed, settings_->ff_speed,

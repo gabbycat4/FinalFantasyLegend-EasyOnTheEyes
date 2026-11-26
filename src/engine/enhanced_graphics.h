@@ -12,6 +12,7 @@
 namespace sawgod {
 struct EnhancedParameters {
     bool snap = true, shadows = true;
+    bool smooth_art = false; // Smooth Battle Art: xBR-style edges on the battle scene and enemies
     float grade = 1, bloom = 1, gb_weight = 0, effect_weight = 1, light_strength = 1, water_strength = 1;
     BattleLighting battle_lighting;
     int beam_style = 0; // cone, parallel shaft, cone with drifting dust
@@ -78,6 +79,7 @@ class EnhancedGraphics {
         std::array<float, 4> battle{}; // weight, then each group's target selection (its outline)
         std::array<std::array<float, 4>, 3> battle_groups{};
         std::array<float, 4> palette_fade{}; // native lower/upper channel limits
+        std::array<float, 4> pixel_art{};    // x: Smooth Battle Art on
     } uniforms_;
     // Exact byte cache keys for all 256 supported sources, including the bit patterns of native spell masks.
     std::array<std::array<float, 4>, 256> light_positions_{}, light_colors_{}, light_beams_{};

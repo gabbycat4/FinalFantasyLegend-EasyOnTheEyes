@@ -35,6 +35,7 @@ cbuffer Params : register(b0, space3) {
     float4 battle; // lighting weight (Enhanced fade and option), per-group target selection (y, z, w)
     float4 battle_groups[3]; // center x/y, picture bottom, gain; 0 gain = absent
     float4 palette_fade; // native lower/upper channel limits
+    float4 pixel_art; // x: Smooth Battle Art (xBR-style edges on the battle scene and enemies)
 };
 // Apply the native palette's remaining color range to every authored effect at its final composition.
 // A collapsed range restores the native bytes exactly, including LCD-matrix roundoff at white.
@@ -69,8 +70,53 @@ float3 graded(float3 c) {
     warm = saturate(warm + 0.18 * (warm - 0.5) * (1 - abs(2 * warm - 1)));
     return lerp(c, warm, control.z);
 }
-float3 base(float2 uv) {
-    float3 c = picture.SampleLevel(picture_sampler, uv, 0).rgb;
+// Smooth Battle Art: xBR-style edge smoothing of a native 224x144 picture, evaluated where it is read
+// (any output size, no extra pass). Written from the published xBR level-2 rules (Hyllian): per point,
+// mirror the 5x5 neighbourhood so the point's corner of its native pixel is bottom-right, decide whether
+// an edge crosses that corner (45 degrees, or shallow/steep 2:1 when the neighbours continue it) and
+// blend the corner toward the nearer-coloured neighbour. Plain pixels stay exactly as they are.
+float3 art_px(Texture2D<float4> t, int2 p) {
+    return t.Load(int3(clamp(p, int2(0, 0), int2(223, 143)), 0)).rgb;
+}
+float art_d(float3 a, float3 b) { // xBR's weighted YUV difference (Y 48 : U 7 : V 6), 0..1 colours
+    float3 d = a - b;
+    float3 yuv = float3(dot(d, float3(0.299, 0.587, 0.114)), dot(d, float3(-0.169, -0.331, 0.5)),
+                        dot(d, float3(0.5, -0.419, -0.081)));
+    return dot(abs(yuv), float3(1, 7.0 / 48, 6.0 / 48));
+}
+bool art_eq(float3 a, float3 b) { return art_d(a, b) < 15.0 / 255; }
+float3 smooth_art(Texture2D<float4> t, float2 uv) {
+    float2 pos = uv * float2(224, 144);
+    int2 cell = int2(floor(pos));
+    float2 f = pos - floor(pos);
+    int2 s = int2(f.x < 0.5 ? -1 : 1, f.y < 0.5 ? -1 : 1); // toward the corner this point lies in
+    float2 fp = float2(s.x > 0 ? f.x : 1 - f.x, s.y > 0 ? f.y : 1 - f.y); // that corner at (1, 1)
+    float3 E = art_px(t, cell);
+    float3 B = art_px(t, cell + int2(0, -1) * s), D = art_px(t, cell + int2(-1, 0) * s);
+    float3 F = art_px(t, cell + int2(1, 0) * s), H = art_px(t, cell + int2(0, 1) * s);
+    float3 C = art_px(t, cell + int2(1, -1) * s), G = art_px(t, cell + int2(-1, 1) * s);
+    float3 I = art_px(t, cell + int2(1, 1) * s);
+    float3 F4 = art_px(t, cell + int2(2, 0) * s), H5 = art_px(t, cell + int2(0, 2) * s);
+    float3 I4 = art_px(t, cell + int2(2, 1) * s), I5 = art_px(t, cell + int2(1, 2) * s);
+    bool allowed = !art_eq(E, F) && !art_eq(E, H) &&
+                   ((!art_eq(F, B) && !art_eq(H, D)) || (art_eq(E, I) && !art_eq(F, I4) && !art_eq(H, I5)) ||
+                    art_eq(E, G) || art_eq(E, C));
+    float e_side = art_d(E, C) + art_d(E, G) + art_d(I, H5) + art_d(I, F4) + 4 * art_d(H, F);
+    float i_side = art_d(H, D) + art_d(H, I5) + art_d(F, I4) + art_d(F, B) + 4 * art_d(E, I);
+    if (!allowed || e_side >= i_side) return E;
+    float fg = art_d(F, G), hc = art_d(H, C);
+    bool shallow = 2 * fg <= hc && !art_eq(E, G) && !art_eq(D, G);
+    bool steep = fg >= 2 * hc && !art_eq(E, C) && !art_eq(B, C);
+    float3 towards = art_d(E, F) <= art_d(E, H) ? F : H;
+    const float aa = 0.12; // half-width of the edge ramp, native pixels (about one output pixel at 7.5x)
+    float w = smoothstep(1.5 - aa, 1.5 + aa, fp.x + fp.y);
+    if (shallow) w = max(w, smoothstep(1.0 - aa, 1.0 + aa, fp.y + 0.5 * fp.x));
+    if (steep) w = max(w, smoothstep(2.0 - aa, 2.0 + aa, 2 * fp.x + fp.y));
+    return lerp(E, towards, w);
+}
+// art_uv: the unsnapped position (Snap to Grid would put every read on a pixel centre and undo the smoothing).
+float3 base(float2 uv, float2 art_uv) {
+    float3 c = pixel_art.x > 0.5 ? smooth_art(picture, art_uv) : picture.SampleLevel(picture_sampler, uv, 0).rgb;
     float2 mask = owner_at( uv, 0).rg;
     if (mask.r > 0.5) return to_lcd(c);
     float shadow = 0;
@@ -265,6 +311,9 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target0 {
         } else {
             restored = control.x > 4.5 ? original_picture.Sample(original_sampler, uv).rgb
                                        : picture.Sample(picture_sampler, uv).rgb;
+            // Smooth Battle Art: enemies from the native picture (multiply_layer in the final draw).
+            if (control.x > 4.5 && pixel_art.x > 0.5 && owner.r < 0.5 && owner.g > 0.998)
+                restored = smooth_art(multiply_layer, uv);
         }
         if (coverage > 0.5 && lighting.y > 0 && owner.r < 0.5 && owner.g > 0.998) {
             restored = 1 - (1 - restored) * (1 - animation_light(q));
@@ -277,7 +326,7 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target0 {
     if (control.x < 0.5) {
         float2 owner = owner_at( q, 0).rg;
         if (owner.r > 0.5 || (owner.g > 0.49 && owner.g < 0.51)) return float4(0,0,0,1);
-        float3 c = base(q);
+        float3 c = base(q, uv);
         float bright = dot(c, float3(0.3,0.59,0.11));
         // Only small highlights bloom. A broad white/snow surface has no local
         // brightness excess, even when it passes the absolute threshold.
@@ -305,7 +354,7 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target0 {
     }
     if(control.w>0 && scene.w>0) bloom = glow.SampleLevel(glow_sampler, q, 0).rgb;
     float3 original = original_picture.SampleLevel(original_sampler, uv, 0).rgb;
-    float3 c = base(q);
+    float3 c = base(q, uv);
     c = 1 - (1-c) * (1-saturate(bloom * (1.35 * control.w)));
     // Point ambience is composited after bloom, so sources never feed its extraction
     // or blow out through a second glow pass. Screen blending preserves texture detail.

@@ -1,30 +1,27 @@
-# STEP 3 - which setting makes the battle blurry? (screenshots only, no code change)
-# Options pauses the game, so all screenshots can be of the SAME moment of ONE battle.
-# Take each screenshot with your desktop's screenshot key (PrtSc / Spectacle), full screen,
-# while the battle waits for your command (nothing moving), Options menu CLOSED.
+# STEP 6 - Screen Shake option (default Off) + commit Steps 5 and 6
+# New: Options -> Video -> Screen Shake (Off by default). Off = the game still "shakes" internally
+# (same frames, same rules) but the picture is drawn without the offsets.
+# No shader change this time, just C++.
 
-# 3a. Start the game as usual.
+# 6a. Build and test.
+cd ~/Projects/SawGodEasyOnTheEyes
+source tools/.venv/bin/activate.fish
+cmake --build --preset linux-release -j 2 2>&1 | tail -n 5
+ctest --preset linux-release -j 2 2>&1 | tail -n 8
+
+# 6b. Play: a battle where you attack AND get hit (and a spell if you have one).
+#   Screen Shake is Off by default: nothing should shake.
+#   Then Esc -> Video -> Screen Shake: On, fight on: it should shake like before.
+#   Put it back Off. Also: does the Video page still fit?
 cd ~/Projects/SawGodEasyOnTheEyes
 env SAWGOD_HOME=$HOME/Projects/SawGodEasyOnTheEyes-data ./build/linux-release/sawgod
 
-# In ONE battle, at the command menu:
-#  shot 1: as it is now (Screen Mode IPS, HD Battles On, fullscreen)
-#  Esc -> Video -> Screen Mode: Off.               close menu -> shot 2
-#  Esc -> Video -> (Enhanced part, further down) HD Battles: Off.  close menu -> shot 3
-#  Esc -> Video -> Fullscreen: Off (the window is then 1120x720 = exactly 5x)
-#                                                  close menu -> shot 4
-#  Then put everything back the way you like it (or leave it; tell me).
+# 6c. If all is good, save both features in git (leakscan first: no game data allowed).
+cd ~/Projects/SawGodEasyOnTheEyes
+python3 tools/leakscan.py
+git add -A
+git status --short
+git commit -m "Smooth Battle Art (xBR edges in battles, default On) and Screen Shake option (default Off)"
 
-# 3b. Copy the four pictures here with these names (adjust the source folder if your
-#     screenshots go somewhere else; ls shows the newest last).
-cd ~/Pictures/Screenshots
-ls -tr | tail -n 4
-# then, with the four names from the list, oldest first:
-cp FIRST ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-1-ips.png
-cp SECOND ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-2-off.png
-cp THIRD ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-3-off-nohd.png
-cp FOURTH ~/Projects/SawGodEasyOnTheEyes/eyes/measurements/blur-4-window5x.png
-
-# Report back: "done", and which shot looks sharpest to YOUR eyes.
-# I will zoom into the monster's edges and measure how many screen pixels each edge is smeared over.
-# (eyes/measurements/ is now in .gitignore: screenshots contain game art and must not be committed.)
+# Report: 6a last lines (wsc_re_kit_synthetic failing is the old, expected one),
+# what you saw in 6b (any shake left? any picture jump when a hit ends?).

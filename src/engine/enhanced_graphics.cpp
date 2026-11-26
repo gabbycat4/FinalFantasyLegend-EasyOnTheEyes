@@ -182,6 +182,7 @@ bool EnhancedGraphics::upload(const std::vector<uint32_t> &wsc, const std::vecto
     influence_parameters_ = p;
     uniforms_ = {};
     uniforms_.palette_fade = {p.palette_range[0], p.palette_range[1], 0, 0};
+    uniforms_.pixel_art = {!external_ && p.smooth_art ? 1.f : 0.f, 0, 0, 0};
     uniforms_.battle[0] = external_ ? 0.f : p.battle_lighting.weight;
     for (size_t g = 0; g < 3; ++g)
         uniforms_.battle[g + 1] = p.battle_lighting.selection[g];
@@ -249,6 +250,7 @@ bool EnhancedGraphics::upload(const std::vector<uint32_t> &wsc, const std::vecto
         h.add(uniforms_.battle);
         h.add(uniforms_.battle_groups);
         h.add(uniforms_.palette_fade);
+        h.add(uniforms_.pixel_art);
         t.write(external_ ? "Mode7.uniforms" : "Enhanced.uniforms", h);
     }
     // A zero-weight endpoint is invisible. Initialize its texture once, then upload the current
@@ -458,7 +460,7 @@ bool EnhancedGraphics::present(SDL_Texture *scaled_scene, SDL_Texture *ordinary,
             {gpu(influence_.texture(2)), linear_},
             {gpu(influence_.texture(3)), linear_},
             {gpu(water_pattern_), linear_},
-            {gpu(gb_), linear_}};
+            {gpu(original_), nearest_}}; // the native picture, for Smooth Battle Art's enemies
         SDL_GPURenderStateCreateInfo state{};
         state.fragment_shader = shader_;
         state.num_sampler_bindings = 11;
