@@ -401,7 +401,7 @@ distance, independent of `enhanced.mode7`. At 100% the field uses its ordinary f
 tower climb before a game starts) keeps its ordinary framing at every level.
 `enhanced.mode7` is **Mode 7 World Map** (On/Off), controlling only the world map tilt. Video has Graphics, Fullscreen,
 Borderless, Frame Pacing (Smooth / Exact), Screen Mode, Screen Shake, then an Enhanced header and Mode 7 World Map,
-Field Zoom, Tilt-Shift, HD Battles, Smooth Battle Art, Bloom FX, Lighting FX and Water FX (14 rows).
+Smooth Map Pixels, Field Zoom, Tilt-Shift, HD Battles, Smooth Battle Art, Bloom FX, Lighting FX and Water FX (16 rows).
 Enhanced rows dim and cannot be selected in GB/WSC; they remain available in Enhanced/Swap.
 Bloom FX On is 40% strength; Lighting FX and Water FX On are 100%.
 All three effects accept 0 as Off and every nonzero percentage as On.
@@ -424,6 +424,13 @@ composited at output resolution. Snapped flat effects are quantized to the 224×
 the ordinary picture, including transparent windows, text, cursors, host pictures and battle panels.
 The WSC scene is enhanced before crossfading with the unchanged GB picture. Options and badges stay
 outside the effects. No silhouette shadows.
+
+`enhanced.smooth_map_pixels` (Options → Video → Enhanced → Smooth Map Pixels, default On): on the tilted Mode 7
+world map, magnified ground texels and landmark cards keep their solid colour inside and blend only their edge
+across one output pixel (anti-aliased nearest). Under perspective a texel spans a changing fractional number of
+output pixels; with plain nearest its edges jump a whole output pixel at different moments per row, which shimmers
+on high-contrast art (mountains). Card colours use only solid texels; cut-outs, see-through texels, actors
+(whole-pixel scale), minified ground (mips) and flat fields are unchanged. Off: nearest texels as before.
 
 `enhanced.smooth_battle_art` (Options → Video → Enhanced → Smooth Battle Art, default On) draws the battle
 scene and the enemies with xBR-style edge smoothing (the published xBR level-2 rules, evaluated in the Enhanced

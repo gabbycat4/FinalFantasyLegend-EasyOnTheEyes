@@ -1070,7 +1070,19 @@ int main(int argc, char **argv) {
                     wsc->ram[poke.address] = uint8_t(poke.value);
             // A paused decision or retained menu can expose GB at any instant, including mid-raster.
             // Keep its exact scanout; reconstructing from the last frame's final memory loses tile writes.
-            wsc->second_visible = true;
+            // Only while GB can be on screen, though: Graphics locked to WSC or Enhanced (with no fade from
+            // GB still running) never shows it, and drawing it doubled the scanline work of every frame
+            // (host_picture refreshes it on demand, emu::Wsc::second_visible). SAWGOD_ALWAYS_DRAW_GB=1: as before.
+            {
+                static const bool always_draw_gb = [] {
+                    const char *v = SDL_getenv("SAWGOD_ALWAYS_DRAW_GB");
+                    return v && *v && *v != '0';
+                }();
+                const auto gfx = settings.gfx();
+                wsc->second_visible = always_draw_gb || gfx == sawgod::FidelityMode::Gb ||
+                                      gfx == sawgod::FidelityMode::Swap ||
+                                      fidelity.graphics_weights(SDL_GetTicksNS())[0] > 0;
+            }
             {
                 sawgod::CpuScope cpu_scope("run_game_frame", wsc->frame_count + 1);
                 sawgod::app::run_game_frame(*wsc, audio_tick);
@@ -2793,6 +2805,7 @@ int main(int argc, char **argv) {
         const sawgod::Pacing pacing = settings.pacing_mode();
         if (wsc) {
             wsc->steady_shake = !settings.screen_shake->on(); // Screen Shake Off (game/steady_shake.h)
+            mode7_renderer.smooth_pixels = settings.smooth_map_pixels->on();
             // Both speed controls run extra game frames. Battle Speed clocks sound once per scheduled
             // frame; held Fast-Forward keeps its existing audio grains (app/ff_audio.h).
             const sawgod::app::FrameSpeed frame_speed = sawgod::app::frame_speed(

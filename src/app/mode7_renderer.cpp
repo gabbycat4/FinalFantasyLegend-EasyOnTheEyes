@@ -506,7 +506,7 @@ bool Mode7Renderer::draw(const game::Mode7World &world, const game::Mode7Camera 
     ips_ = ips;
     ips_amount_ = ips_amount;
     const float grid_scale = std::max(1.f, output_scale);
-    uniforms_.raster = {grid_scale, 0, 0, 0};
+    uniforms_.raster = {grid_scale, smooth_pixels ? 1.f : 0.f, 0, 0};
     uniforms_.screen = {float(width_) / 224, float(height_) / 144,
                         ips && camera.pixel_scale == 0 ? ips_amount_ : 0.f, 0};
     if (camera.pixel_scale == 0) {

@@ -1,27 +1,19 @@
-# STEP 6 - Screen Shake option (default Off) + commit Steps 5 and 6
-# New: Options -> Video -> Screen Shake (Off by default). Off = the game still "shakes" internally
-# (same frames, same rules) but the picture is drawn without the offsets.
-# No shader change this time, just C++.
+# STEP 11 - Smooth Map Pixels (calmer mountains / town on the Mode 7 world map)
+# New: Options -> Video -> Enhanced -> Smooth Map Pixels (On by default).
 
-# 6a. Build and test.
+# 11a. Rebuild the Mode 7 shader, check, build, test.
 cd ~/Projects/SawGodEasyOnTheEyes
 source tools/.venv/bin/activate.fish
+tools/.venv/bin/python tools/compile_shaders.py --name mode7 --dxc (which dxc) --spirv-cross (which spirv-cross)
+tools/.venv/bin/python tools/compile_shaders.py --all --check
 cmake --build --preset linux-release -j 2 2>&1 | tail -n 5
 ctest --preset linux-release -j 2 2>&1 | tail -n 8
 
-# 6b. Play: a battle where you attack AND get hit (and a spell if you have one).
-#   Screen Shake is Off by default: nothing should shake.
-#   Then Esc -> Video -> Screen Shake: On, fight on: it should shake like before.
-#   Put it back Off. Also: does the Video page still fit?
+# 11b. Play: walk the world map near the mountains and the first town (~20 s),
+#      then Esc -> Video -> Smooth Map Pixels: Off, same walk, then back On.
+#      Also: does the Video page still fit (16 rows now)? Anything look wrong
+#      (dark fringes on the town, seams, characters)?
 cd ~/Projects/SawGodEasyOnTheEyes
 env SAWGOD_HOME=$HOME/Projects/SawGodEasyOnTheEyes-data ./build/linux-release/sawgod
 
-# 6c. If all is good, save both features in git (leakscan first: no game data allowed).
-cd ~/Projects/SawGodEasyOnTheEyes
-python3 tools/leakscan.py
-git add -A
-git status --short
-git commit -m "Smooth Battle Art (xBR edges in battles, default On) and Screen Shake option (default Off)"
-
-# Report: 6a last lines (wsc_re_kit_synthetic failing is the old, expected one),
-# what you saw in 6b (any shake left? any picture jump when a hit ends?).
+# Report: errors from 11a if any, and On vs Off for your eyes.

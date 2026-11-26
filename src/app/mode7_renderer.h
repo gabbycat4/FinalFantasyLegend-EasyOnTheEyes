@@ -36,6 +36,7 @@ class Mode7Renderer {
     SDL_Texture *ownership() const { return targets_[0]; }
     SDL_Texture *water() const { return targets_[1]; }
     bool timing_enabled = false;
+    bool smooth_pixels = false; // Smooth Map Pixels: anti-aliased texel edges on the tilted world map
     uint64_t atlas_ns = 0;
     std::array<uint64_t, 3> shaded_pixels{};
     uint64_t atlas_pixels = 0, scanline_pixels = 0;

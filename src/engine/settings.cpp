@@ -67,6 +67,8 @@ void Settings::register_all(Config &c, bool debug_touch) {
     // (Focus and Oval Size are the hidden tuning behind the Tilt-Shift switch).
     enhanced_mode7 = &c.add_bool("enhanced.mode7", "Video", "Mode 7 World Map",
                                  "Enhanced GFX: Mode 7-style world map", true);
+    smooth_map_pixels = &c.add_bool("enhanced.smooth_map_pixels", "Video", "Smooth Map Pixels",
+                                    "Enhanced GFX: Steady pixel edges on the map", true);
     // How far the flat field camera pulls out, in whole output pixels (game::field_zoom_camera).
     enhanced_field_zoom =
         &c.add_int("enhanced.field_zoom", "Video", "Field Zoom",

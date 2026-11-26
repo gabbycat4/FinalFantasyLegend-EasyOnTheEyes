@@ -1,3 +1,4 @@
-# Where we are (Nov 26)
-Steps 5 (Smooth Battle Art) done, Step 6 (Screen Shake option) written: build/test/play, then commit both (eyes/STEPS.txt).
-After: Phase 4 (battle 240 Hz pacing: battle presents irregular, 3/4 repeats) or Phase 5 comfort items - ask user.
+# Where we are (Nov 26, ~04:10)
+Done: Enhanced locked, Smooth Battle Art, Screen Shake Off, hidden-GB skip (world-map pacing), Smooth Map Pixels.
+User to commit Step 11. User eyes strained: break.
+Open/parked: battle 240 Hz pacing (game frame 5.9 ms on one core -> second-core work, big), Phase 5 comfort items as the user notices them, Phase 6 publish (README, AppImage, upstream PRs).

@@ -37,6 +37,7 @@ struct Settings {
     CVar *enhanced_field_zoom = nullptr; // percent pull-out, whole output pixels
     CVar *battle_lighting = nullptr;     // battle stage, pools, corner focus and target light
     CVar *smooth_battle_art = nullptr;   // xBR-style edges on the battle scene and enemies
+    CVar *smooth_map_pixels = nullptr;   // anti-aliased texel edges on the tilted world map
     CVar *screen_shake = nullptr;        // video.screen_shake: battle hits shake the picture (the original)
     CVar *enhanced_mode7 = nullptr, *enhanced_dof = nullptr; // world map: tilted camera, soft edges
     CVar *enhanced_mode7_focus = nullptr, *enhanced_mode7_focus_size = nullptr;

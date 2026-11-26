@@ -147,3 +147,60 @@ User: "Smoothed on is the way to play for me. I can't even look at the messy one
   (0x364AD4 / 0x364B38 / 0x364BC8).
 - video.screen_shake "Screen Shake" default false; main.cpp sets wsc->steady_shake each loop.
   Headless/tests never set it -> original behaviour (differential tests unchanged).
+
+## Step 6 result (Nov 26): Screen Shake Off works, user: "looks amazing". Committed (Steps 5+6).
+
+## Phase 4 start: world-map timing from base-1.csv (re-read Nov 26)
+Camera per picture is even (0.29 px, change 0.008 px), but picture TIMING is not: world-map
+intervals spread 1.5..7.5 ms (only ~32% near 4.17); 13.7% of moving pictures late (> 6.25 ms).
+On-screen walking speed px/s: median 70, p5 44, p95 176 = visible unevenness.
+Cause: the pass that runs a game frame (ran=1) is late: game_tick_ms median 4.61 (p95 5.36) on the
+world map, 6.45 (p95 7.51) in battle - longer than one 240 Hz refresh (4.17 ms) - on the same thread
+that presents. Everything else is small (describe 0.7, draw 0.7, present 0.4, upload 0.3).
+Next: Step 7 = perf profile of game_tick on the world map (why 4.6 ms?), then either speed up the hot
+spot or run game ticks on a second core (WotES/DD2 style) so presents stay on the 4.17 ms clock.
+User also sees "shimmer" walking the Mode 7 map (texture minification?) - separate item, later.
+
+## Step 7 result (perf-map.*, Nov 26): AMD Ryzen 7 2700 (8 cores, 2018). Main thread profile:
+render_pass (scanline renderer) 27%, libc copies 19% (FrameLayers: 6 planes x 16-byte RasterPixel per
+pixel, cleared + copied per line), presentation prep 16% (describe 3.9, ProtectedRegions 3.5,
+HostPicture 2.7, framebuffer_rgb 1.7, upload 1.5). User: town has no shimmer, outside does.
+Found: main.cpp tick sets wsc->second_visible = true EVERY frame -> the GB second picture (and its
+FrameLayers) is rendered line by line even with Graphics locked to Enhanced.
+## Step 8 (Nov 26): second_visible only when GB can show (gfx Gb/Swap or GB fade weight > 0);
+SAWGOD_ALWAYS_DRAW_GB=1 = old behaviour. host_picture already refresh_second()s on demand.
+Measure: game_tick_ms on the world map vs base-1 (4.61 median), and that pictures look the same.
+Bigger options after: cut FrameLayers copying (exactness-checked) or game frame on a second core.
+
+## Step 8 result (gbskip-0 = old via SAWGOD_ALWAYS_DRAW_GB=1, gbskip-1 = new; same session, Nov 26)
+World map: game_tick median 4.24 -> 3.51 ms (p95 5.00 -> 4.29); late pictures (> 6.25 ms) 2.6% -> 0.4%;
+interval p99 7.02 -> 5.77; on-screen walking speed p5..p95 48..130 -> 58..90 px/s (median 71).
+Battle: unchanged, game_tick ~5.9 ms (p95 6.5-6.8), late 23-25%. User could not feel a difference.
+Next: Step 9 = perf profile of a battle (what costs 5.9 ms there?). Then world-map Mode 7 shimmer.
+
+## Step 9 result (perf-battle.*, Nov 26): render_pass 31% (two passes/line in battle: ordinary +
+clean-scene without the enemy), ProtectedRegions 4.5, describe 4.1, HostPicture 4.0, Chrome 2.1,
+CellPixels map 1.35. Renderer already has tile-row and colour caches: no cheap win left. Remaining
+fix for battle pacing = game frame on a second core (big). Battles show no in-betweens, so a late
+picture only holds an animation frame +4 ms; user has not reported battle motion. Parked.
+## World-map shimmer (user: outside yes, towns no). Config: screen_mode off, water 100,
+depth_of_field (Tilt-Shift) on, mode7 on, bloom 0. mode7.frag.hlsl ground: footprint < 1 ->
+nearest texel of mip0 (magnified WSC pixels crawl under perspective, edges pop per row);
+footprint > 1 -> trilinear mips. Step 10 = eye A/B: Water FX off / Tilt-Shift off / Mode 7 off.
+Candidate fix if it is the crawl: pixel-art AA sampling for magnified ground (texel edges blended
+over one output pixel, like sharp-bilinear in world space) or Smooth Art on the ground atlas.
+
+## Step 10 result (eyes, Nov 26): shimmer is on mountains (most), the first town, bushes a little;
+NOT water (Water FX on is better), Tilt-Shift no difference, Mode 7 Off (flat) is worse.
+## Step 11 (Nov 26): Smooth Map Pixels (enhanced.smooth_map_pixels, default On), code written
+mode7.frag.hlsl: aa_texel() = anti-aliased nearest (solid texel inside, edge blended over one
+output pixel; w = |ddx|+|ddy| texels per output pixel). Ground (control.y < 0.5, perspective only
+control.z <= 0): near_color = aa_ground(world, w) via 4 mip0 Loads (resolved region has a 2-texel
+margin), used for magnification and in the lerp toward mips. Landmark cards (control.y > 1.5,
+solid texels only, alpha > 0.75): aa_card() with opaque-weighted taps; alpha/cut-out stays nearest;
+derivatives moved before the bounds discard. Actors (integer scale) and flat fields unchanged.
+Flag: uniforms raster.y (Mode7Renderer::smooth_pixels, set in main.cpp each loop).
+
+## Step 11 result (Nov 26 ~04:05): built, tests OK. User: Smooth Map Pixels On "fantastic"; switching it
+Off brought the strain back immediately -> keeps On. Startup ALSA/JACK "Unknown PCM / jack server not
+running" lines = audio driver probing (harmless, music works).

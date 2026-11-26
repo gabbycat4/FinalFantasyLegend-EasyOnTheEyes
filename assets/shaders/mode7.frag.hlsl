@@ -33,7 +33,7 @@ cbuffer Params : register(b0, space3) {
     float4 shape; // bottom, extra stretch, shaft tip, front
     float4 rectangle; // draw bounds in native screen coordinates
     float4 screen_params; // output pixels/native x/y, IPS strength, ground shadow count
-    float4 raster; // x: final output pixels per scene pixel (actor integer size and anchor grid)
+    float4 raster; // x: final output pixels per scene pixel (actor integer size and anchor grid); y: Smooth Map Pixels
     float4 actors[20]; // world-space feet and ground ellipse radii
 };
 float row_value(float x, float y) {
@@ -108,6 +108,41 @@ float grid_axis(float p, float footprint) {
 float grid(float2 source) {
     float2 footprint = max(abs(ddx(source)), abs(ddy(source)));
     return screen_params.z > 0 ? grid_axis(source.x, footprint.x) * grid_axis(source.y, footprint.y) : 1;
+}
+// Smooth Map Pixels (perspective only): each WSC texel keeps its solid colour inside, and only its edge is
+// blended across one output pixel ("anti-aliased nearest"). Under the tilted camera a texel covers a changing,
+// fractional number of output pixels, so plain nearest edges jump a whole output pixel at different moments row
+// by row (the crawl/shimmer of high-contrast mountains); these edges move continuously instead.
+// p: texel coordinates (centres at i + 0.5); w: texels per output pixel along each axis.
+float2 aa_texel(float2 p, float2 w) {
+    float2 seam = floor(p + 0.5);
+    return seam + clamp((p - seam) / max(w, 0.0001), -0.5, 0.5);
+}
+float3 aa_ground(float2 p, float2 w) {
+    float2 q = aa_texel(p, w) - 0.5;
+    int2 b = int2(floor(q));
+    float2 t = q - floor(q);
+    float3 c00 = mip0.Load(int3(clamp(b, 0, 1279), 0)).rgb;
+    float3 c10 = mip0.Load(int3(clamp(b + int2(1, 0), 0, 1279), 0)).rgb;
+    float3 c01 = mip0.Load(int3(clamp(b + int2(0, 1), 0, 1279), 0)).rgb;
+    float3 c11 = mip0.Load(int3(clamp(b + int2(1, 1), 0, 1279), 0)).rgb;
+    return lerp(lerp(c00, c10, t.x), lerp(c01, c11, t.x), t.y);
+}
+// Cards: only solid texels (alpha > 0.75) contribute colour, so cut-outs and see-through texels never bleed in.
+float3 aa_card(float2 p, float2 w, int2 size, float3 nearest_rgb) {
+    float2 q = aa_texel(p, w) - 0.5;
+    int2 b = int2(floor(q));
+    float2 t = q - floor(q);
+    float3 sum = 0;
+    float total = 0;
+    [unroll] for (int j = 0; j < 2; ++j)
+        [unroll] for (int i = 0; i < 2; ++i) {
+            float4 texel = art.Load(int3(clamp(b + int2(i, j), int2(0, 0), size - 1), 0));
+            float weight = (i ? t.x : 1 - t.x) * (j ? t.y : 1 - t.y) * (texel.a > 0.75 ? 1 : 0);
+            sum += texel.rgb * weight;
+            total += weight;
+        }
+    return total > 0.0001 ? sum / total : nearest_rgb;
 }
 // Integer flags survive RGBA8 without filtering: R UI, G foreground/card, B UI margin or actor.
 float packed_owner(float3 owner) {
@@ -189,14 +224,18 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target0 {
         // Derivatives are in output pixels: magnification remains exact nearest WSC blocks.
         float footprint = max(length(ddx(unfolded)), length(ddy(unfolded)));
         float lod = clamp(log2(max(1,footprint)),0,4);
+        // Smooth Map Pixels: the tilted world map only (a flat field's whole-pixel scale needs no help).
+        float3 near_color = native_texel.rgb;
+        if (raster.y > 0.5 && control.z <= 0)
+            near_color = aa_ground(world, abs(ddx(unfolded)) + abs(ddy(unfolded)));
         if (footprint > 1) {
             // Keep native WSC blocks at magnification. Blend adjacent cached mips for minification;
             // the pyramid integrates native cells and bilinear filtering makes moving samples continuous.
             int level = int(floor(lod));
             float3 smooth = mip_sample(world / 1280, level);
             if(level<4 && frac(lod)>0) smooth=lerp(smooth,mip_sample(world/1280,level+1),frac(lod));
-            pixel = lerp(native_texel.rgb,smooth,saturate((footprint-1)*2));
-        } else pixel = native_texel.rgb;
+            pixel = lerp(near_color,smooth,saturate((footprint-1)*2));
+        } else pixel = near_color;
         float shadow = screen_params.w > 0 && protected_ui.r < 0.5 && floor_owner.g < 0.1
             ? shadow_field.SampleLevel(shadow_sampler,screen_uv,0).r * screen_params.w : 0;
         return float4(pixel * (1 - shadow) * (protected_ui.r > 0.5 ? 1 : grid(unfolded)),
@@ -241,11 +280,16 @@ float4 main(float4 color : TEXCOORD0, float2 uv : TEXCOORD1) : SV_Target0 {
         cx = local.x + card.z / 2;
         cy = shape.x + local.y;
     }
-    if (scale <= 0 || cx < 0 || cx >= card.z || cy < 0 || cy >= card.w) discard;
     uint width, height; art.GetDimensions(width,height);
     float2 size = float2(width,height);
+    // Smooth Map Pixels for landmark cards (derivatives taken before any discard below).
+    float2 card_texel = float2(cx,cy) * size / card.zw;
+    float2 card_w = abs(ddx(card_texel)) + abs(ddy(card_texel));
+    if (scale <= 0 || cx < 0 || cx >= card.z || cy < 0 || cy >= card.w) discard;
     float2 source = floor(floor(float2(cx,cy)) * size / card.zw);
     float4 pixel = art.SampleLevel(art_sampler, (source + 0.5) / size, 0);
+    if (raster.y > 0.5 && control.z <= 0 && control.y > 1.5 && pixel.a > 0.75)
+        pixel.rgb = aa_card(card_texel, card_w, int2(width, height), pixel.rgb);
     // Half-alpha texels (see-through terrain) draw only in the actor's veil pass (control.y 1.25), blended.
     bool veil_pass = control.y > 1.1 && control.y < 1.4, half = pixel.a > 0.25 && pixel.a < 0.75;
     if (pixel.a < 0.25 || half != veil_pass) discard;
