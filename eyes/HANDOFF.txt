@@ -1,4 +1,2 @@
-# Where we are (Nov 26, ~04:25)
-Done: Enhanced locked, Smooth Battle Art, Screen Shake Off, hidden-GB skip, Smooth Map Pixels (commit Step 11 if not yet).
-Decided: Smooth pacing everywhere (Exact = stutter for user). Battle pacing parked.
-Next options: softer hit flashes (Phase 3 extra), publish fork (Phase 6: README, AppImage/tarball, upstream PRs), or play and report.
+# Where we are (Nov 26, ~04:35)
+All features done and committed; user happy. README.md written (fork section). Next: AppImage + GitHub release (Phase 6).

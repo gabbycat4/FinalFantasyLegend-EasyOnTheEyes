@@ -219,3 +219,9 @@ the map/other (even 13.25 ms = VRR works; no battle in Exact). User: Exact = imm
 medium strain (map loses its 240 Hz in-betweens: 75 Hz steps). Smooth = no strain.
 DECISION: Smooth everywhere. Battle-only Exact not pursued. Battle pacing (second-core game frame,
 keeps Smooth, evens timing) PARKED until the user reports battle strain.
+
+## Phase 6 (Nov 26 04:30): user: "absolutely perfect". README.md: fork section added on top (features in
+plain words, recommended settings, AppImage instructions, switches, build, credits); original README kept
+below. Upstream ships no AppImage (docs/RELEASE.md: tarball, portable data; APPIMAGE env selects
+~/.local/share/sawgod/sawgod/). Next: build the AppImage (tools/package.sh linux sawgod -> appimagetool),
+then GitHub release on gabbycat4/sawgod (branch easy-on-the-eyes).
