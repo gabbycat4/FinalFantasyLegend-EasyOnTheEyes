@@ -204,3 +204,18 @@ Flag: uniforms raster.y (Mode7Renderer::smooth_pixels, set in main.cpp each loop
 ## Step 11 result (Nov 26 ~04:05): built, tests OK. User: Smooth Map Pixels On "fantastic"; switching it
 Off brought the strain back immediately -> keeps On. Startup ALSA/JACK "Unknown PCM / jack server not
 running" lines = audio driver probing (harmless, music works).
+
+## Phase 4b: battle motion (user picked it, Nov 26 04:10)
+Battles have no in-betweens (Smooth interpolates field/world only): every game frame repeats 3 or 4x
+at 240 Hz (3,3,3,4 judder) + 25% late presents (game frame 5.9 ms > 4.17). Cheapest real fix: VRR.
+AMD GPU (libdrm_amdgpu) -> monitor likely FreeSync. Exact pacing presents once per 75.47 Hz game
+step; with VRR = perfectly even 13.25 ms, and 5.9 ms fits. Plan if it works: "Battle Pacing" =
+Exact in battles only (map keeps Smooth's in-betweens). Fallback without VRR: game frame on a
+second core (big). Step 12 = check VRR + battle log with Exact (exact-1.csv).
+
+## Step 12 result (Nov 26): user's monitors ViewSonic XG270 x2, VRR always on, KDE set.
+exact-1.csv: whole 4.4 min session stayed Smooth (user: "felt fantastic"). exact-2.csv: Exact only on
+the map/other (even 13.25 ms = VRR works; no battle in Exact). User: Exact = immediate stutter /
+medium strain (map loses its 240 Hz in-betweens: 75 Hz steps). Smooth = no strain.
+DECISION: Smooth everywhere. Battle-only Exact not pursued. Battle pacing (second-core game frame,
+keeps Smooth, evens timing) PARKED until the user reports battle strain.

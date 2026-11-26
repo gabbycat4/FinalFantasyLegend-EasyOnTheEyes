@@ -1,4 +1,4 @@
-# Where we are (Nov 26, ~04:10)
-Done: Enhanced locked, Smooth Battle Art, Screen Shake Off, hidden-GB skip (world-map pacing), Smooth Map Pixels.
-User to commit Step 11. User eyes strained: break.
-Open/parked: battle 240 Hz pacing (game frame 5.9 ms on one core -> second-core work, big), Phase 5 comfort items as the user notices them, Phase 6 publish (README, AppImage, upstream PRs).
+# Where we are (Nov 26, ~04:25)
+Done: Enhanced locked, Smooth Battle Art, Screen Shake Off, hidden-GB skip, Smooth Map Pixels (commit Step 11 if not yet).
+Decided: Smooth pacing everywhere (Exact = stutter for user). Battle pacing parked.
+Next options: softer hit flashes (Phase 3 extra), publish fork (Phase 6: README, AppImage/tarball, upstream PRs), or play and report.
