@@ -22,6 +22,21 @@ rules. Every new feature has an On/Off switch in **Options → Video**, so you c
 | **Smooth Map Pixels** (On) | On the tilted (Mode 7) world map, mountains, towns and bushes no longer shimmer while you walk. Under the tilted camera, each game pixel covers an uneven, changing number of screen pixels, so plain pixel edges jumped back and forth. Now each pixel stays solid and only its very edge is softened by one screen pixel, so edges glide instead of jumping. |
 | **Smoother world-map scrolling** | When Graphics is set to **Enhanced** (or WSC), the game no longer draws the hidden Game Boy picture in the background every frame. That made each game frame faster, so at 240 Hz the pictures arrive on time and walking on the world map is more even. (Nothing to switch: it happens automatically.) |
 
+### How the world-map shimmer fix works
+
+On the tilted Mode 7 world map, the ground is pixel art laid on a slanted floor. Near the bottom of the screen a
+game pixel might be 3.4 screen pixels wide, a little higher up 3.1, and as you walk these sizes keep changing.
+A screen can only show whole pixels, so each game pixel was drawn as either 3 or 4 screen pixels, and which one
+kept flipping from frame to frame. On high-contrast art like mountains, every edge jumped back and forth by a
+whole screen pixel, at slightly different moments on every row. That restless flicker is the shimmer.
+
+**Smooth Map Pixels** keeps the inside of each game pixel exactly its original solid colour, and blends only the
+one screen pixel right on its edge, by exactly how much of that screen pixel the game pixel really covers. When
+the art moves a third of a pixel, the edge moves a third of a pixel too, instead of waiting and then jumping. The
+picture stays sharp, but the edges glide. It is used only where it helps (the tilted world map's nearby ground
+and landmarks like towns); characters are already drawn at whole-pixel sizes and the far-away ground was already
+smooth, so they are unchanged.
+
 ## Recommended settings
 
 In **Options → Video**:
