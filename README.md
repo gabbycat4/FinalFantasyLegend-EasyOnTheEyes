@@ -37,18 +37,22 @@ picture stays sharp, but the edges glide. It is used only where it helps (the ti
 and landmarks like towns); characters are already drawn at whole-pixel sizes and the far-away ground was already
 smooth, so they are unchanged.
 
-## Recommended settings
+## Starting settings
 
-In **Options → Video**:
+A new player of this fork (no settings file yet) starts with the settings it was tested with, so everything below
+is already set. Players who already have SawGod settings keep theirs. Nothing here needs a 240 Hz monitor:
+Smooth pacing follows whatever refresh rate your monitor has. Everything can be changed in **Options**:
 
 - **Graphics: Enhanced.** Choosing one fixed mode (instead of Swap) locks it, so the swap keys can't change it by
   accident, and turns on the faster frames above. Do the same for **Music** in Options → Audio if you like.
 - **Frame Pacing: Smooth** (the default). It draws in-between pictures at your monitor's refresh rate, up to
   240 a second. *Exact* only shows the game's own 75 pictures a second, which looks like stutter on a fast monitor.
 - **Screen Mode: Off** gives plain, clean pixels (the IPS and LCD modes add screen-texture lines).
-- **Smooth Battle Art: On, Smooth Map Pixels: On, Screen Shake: Off** (these are the defaults in this fork).
+- **Bloom FX, HD Battles and Tilt-Shift: Off** (calmer, plainer picture).
+- **Smooth Battle Art: On, Smooth Map Pixels: On, Screen Shake: Off.**
+- **Fullscreen: On** (Alt+Enter switches; play fullscreen for the smoothest result).
 
-Play fullscreen for the smoothest result. A FreeSync/G-Sync (VRR) monitor works fine with Smooth.
+A FreeSync/G-Sync (VRR) monitor works fine with Smooth.
 
 ## Play on Linux
 

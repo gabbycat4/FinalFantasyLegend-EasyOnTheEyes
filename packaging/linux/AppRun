@@ -1,0 +1,9 @@
+#!/bin/sh
+# SawGod: Easy on the Eyes - AppImage entry point.
+# The AppImage holds SawGod's release folder (program, FluidSynth in lib/, the soundfont, text, licences); the
+# program finds those beside itself. With $APPIMAGE set (the AppImage runtime sets it) SawGod keeps its settings,
+# saves, your ROM copy and the extracted archives in ~/.local/share/sawgod/sawgod/ (src/engine/data_dir.cpp),
+# never inside the read-only AppImage. SAWGOD_HOME still overrides that folder.
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPIMAGE="${APPIMAGE:-$HERE}"
+exec "$HERE/sawgod" "$@"

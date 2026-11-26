@@ -42,3 +42,7 @@ private/
 
 # Easy-on-the-eyes measurements (frame logs, screenshots: screenshots are ROM-derived)
 /eyes/measurements/
+
+# The Easy on the Eyes AppImage (built by tools/release/make_appimage.sh; attach to a GitHub release)
+*.AppImage
+*.AppImage.sha256

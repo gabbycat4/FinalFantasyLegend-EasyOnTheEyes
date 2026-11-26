@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SawGod: Easy on the Eyes
+Comment=The Final Fantasy Legend (WonderSwan Color remake), calm and smooth for sensitive eyes; needs your own ROM
+Exec=sawgod
+Icon=sawgod-easyontheeyes
+Categories=Game;RolePlaying;
+Terminal=false

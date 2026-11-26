@@ -45,7 +45,10 @@ def stage(target, build):
     compiler = 'x86_64-w64-mingw32-g++-posix' if target == 'windows' else 'g++'
     toolchain = run(compiler, '--version')
     packages = ['mingw-w64-common', 'gcc-mingw-w64-x86-64-posix'] if target == 'windows' else ['libstdc++6']
-    toolchain += run('dpkg-query', '-W', *packages)
+    if shutil.which('dpkg-query'):  # Ubuntu (the official release builders)
+        toolchain += run('dpkg-query', '-W', *packages)
+    elif target == 'linux' and shutil.which('pacman'):  # Arch/CachyOS: the C++ runtime package
+        toolchain += run('pacman', '-Q', 'gcc-libs')
     (out / 'toolchain.txt').write_text(toolchain, encoding='utf-8', newline='')
     source = out / 'source'
     source.mkdir()
@@ -89,6 +92,8 @@ def stage(target, build):
             needed = re.findall(r'^\s*(\S+)\s+=>', deps, re.M)
             imports[str(binary.relative_to(out))] = sorted(needed)
             unexpected = set(needed) - {'libc.so.6', 'libm.so.6', 'libpthread.so.0', 'libdl.so.2', 'librt.so.1'}
+            # Arch's ldd lists the program loader with '=>' (Ubuntu's does not): it is the system's own, allowed.
+            unexpected = {n for n in unexpected if not re.fullmatch(r'(/usr)?/lib(64)?/ld-linux-x86-64\.so\.2', n)}
             if unexpected or 'not found' in deps:
                 raise RuntimeError(f'{binary}: unexpected dependencies: {deps}')
         dynamic = run('readelf', '-d', str(out / exe))

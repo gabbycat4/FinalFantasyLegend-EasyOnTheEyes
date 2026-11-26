@@ -27,6 +27,10 @@ too. `.wsc`, `.zip` and `.7z` are accepted; only the exact supported dump (its S
 missing, damaged or outdated archive is rebuilt the same way at the next start. `python3 tools/sgz.py unpack`
 opens an archive for reading; changes go in a mod (docs/MODS.md).
 
+**Easy on the Eyes fork:** when ordinary play starts with no settings file yet (not with `--config` or scripted
+runs), it starts from the tested settings: Graphics and Music Enhanced, Fullscreen on, Screen Mode Off, Bloom FX
+0, HD Battles off, Tilt-Shift off (src/app/startup.cpp). An existing file is never changed.
+
 `sawgod --config FILE` uses another file. The menu writes the file when it closes (and at exit) if
 something changed. A first exit also writes the file without menu changes when the app records the
 development soundfont path; unchanged later runs leave the file alone.

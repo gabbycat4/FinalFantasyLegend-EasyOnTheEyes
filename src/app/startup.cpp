@@ -149,13 +149,37 @@ std::string config_file(const LaunchArgs &args) {
                                         : sawgod::data_dir() + "sawgod.toml";
 }
 
+// The settings this fork was tested with (README "Recommended settings"): Enhanced graphics and music locked, full
+// screen, plain pixels, no bloom, no HD battle lighting, no tilt-shift. The fork's own options (Smooth Battle Art,
+// Smooth Map Pixels on; Screen Shake off) are already their defaults.
+static void apply_easy_on_the_eyes_start(Config &config, Settings &settings) {
+    if (settings.gfx_mode)
+        config.set(*settings.gfx_mode, int(sawgod::FidelityMode::Enhanced));
+    if (settings.music_mode)
+        config.set(*settings.music_mode, int(sawgod::FidelityMode::Enhanced));
+    config.set(*settings.fullscreen, 1);
+    config.set(*settings.screen_mode, int(sawgod::ScreenMode::Off));
+    config.set(*settings.enhanced_bloom, 0);
+    config.set(*settings.battle_lighting, 0);
+    config.set(*settings.enhanced_dof, 0);
+}
+
 void load_settings(const LaunchArgs &args, const std::string &config_path, Config &config,
                    Settings &settings) {
     if (!config_path.empty()) {
+        // Easy on the Eyes: a brand-new player (no sawgod.toml yet) starts with the settings this fork was tuned
+        // with. Ordinary play only (scripted runs and --config keep SawGod's defaults); everything stays
+        // changeable in Options, and an existing sawgod.toml is never touched.
+        std::error_code exists_error;
+        const bool first_start = args.config.empty() && args.shot.empty() && args.inputs.empty() && !args.frames &&
+                                 args.audio_review.empty() &&
+                                 !std::filesystem::exists(config_path, exists_error) && !exists_error;
         std::vector<std::string> warnings;
         config.load(config_path, &warnings);
         for (const std::string &w : warnings)
             sawgod::debug_log::warnf("config", "%s: %s", config_path.c_str(), w.c_str());
+        if (first_start)
+            apply_easy_on_the_eyes_start(config, settings);
     }
     if (args.scale) { // initial window size for this run
         config.override_session(*settings.window_width, sawgod::kNativeWidth * std::max(2, *args.scale));

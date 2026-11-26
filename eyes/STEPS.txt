@@ -1,16 +1,24 @@
-# STEP 12 - can your monitor do VRR (FreeSync), and does Exact pacing make battles even? (no code)
+# STEP 13 - build the AppImage (Linux only)
+# New files: tools/release/make_appimage.sh, packaging/linux/AppRun + .desktop; *.AppImage is git-ignored.
+# The script runs SawGod's own release build (a fresh build folder: downloads SDL3 etc. and FluidSynth
+# sources once, ~5-10 min), then wraps it into SawGod-EasyOnTheEyes-x86_64.AppImage.
 
-# 12a. Does the display support VRR, and is it on? Look for "Vrr" / "Adaptive Sync" lines.
+# 13a. Build it.
 cd ~/Projects/SawGodEasyOnTheEyes
-kscreen-doctor -o 2>/dev/null | grep -i -E "output|vrr|adaptive|sync|240"
-#   If it says capable but "Never": System Settings -> Display & Monitor -> Adaptive sync:
-#   "Automatic" (fullscreen games get VRR). Also check the monitor's own menu: FreeSync On.
+source tools/.venv/bin/activate.fish
+bash tools/release/make_appimage.sh 2>&1 | tail -n 40
 
-# 12b. Battle with Frame Pacing EXACT and the log on. In Esc -> Video set Frame Pacing: Exact
-#      BEFORE the battle. Fight ~30 s (attacks, hits, spells). MangoHud shows the FPS: with VRR
-#      it should sit near 75. Then set Frame Pacing back to Smooth, quit from the menu.
+# 13b. Try it like a stranger would: it keeps its data in ~/.local/share/sawgod/sawgod/ (a NEW place, not
+#      your dev folder). On first start it asks for the ROM: choose
+#      ~/Projects/sawgod-linux-x86_64/Makai Toushi Sa-Ga (Japan).wsc
+#      Check: title screen, Enhanced music plays, a battle (Smooth Battle Art), the world map.
 cd ~/Projects/SawGodEasyOnTheEyes
-env SAWGOD_HOME=$HOME/Projects/SawGodEasyOnTheEyes-data SAWGOD_FRAME_LOG=$HOME/Projects/SawGodEasyOnTheEyes/eyes/measurements/exact-1.csv mangohud ./build/linux-release/sawgod
+./SawGod-EasyOnTheEyes-x86_64.AppImage
 
-# Report: the 12a lines, the FPS MangoHud showed in battle, and your eyes: battle motion with
-# Exact vs how battles felt before (Smooth). (Rest your eyes first if they're still tired.)
+# (If 13b says something about FUSE: sudo pacman -S --needed fuse2   then try again.)
+
+# 13c. Copy your saves and settings into the AppImage's folder (optional, to continue your game):
+cd ~/Projects
+cp -r SawGodEasyOnTheEyes-data/saves SawGodEasyOnTheEyes-data/sawgod.toml ~/.local/share/sawgod/sawgod/
+
+# Report: the last lines of 13a (or the first error), and how 13b went.
